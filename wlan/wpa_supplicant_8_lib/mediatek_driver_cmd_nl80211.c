@@ -1181,14 +1181,8 @@ int wpa_driver_nl80211_driver_cmd(void* priv, char* cmd_src, char* buf, size_t b
     } else if (os_strncmp(cmd, "P2P_SET_PS", os_strlen("P2P_SET_PS")) == 0) {
         if (wpa_s) ret = p2p_ctrl_iface_set_ps(wpa_s, cmd, buf, buf_len);
     } else if (os_strncasecmp(cmd, "SETSUSPENDMODE ", 15) == 0) {
-        struct wpa_driver_suspendmode_params params;
-        params.hdr.index = NL80211_TESTMODE_SUSPEND;
-        params.hdr.index = params.hdr.index | (0x01 << 24);
-        params.hdr.buflen = sizeof(params);
-        params.suspend = *(cmd + 15) - '0';
-        wpa_driver_nl80211_testmode(priv, (u8*)&params, sizeof(params));
-        handled =
-                0; /* 6630 driver handled this command in driver, so give a chance to 6630 driver */
+        /* Gen4m handles suspend mode through the private ioctl path. */
+        handled = 0;
     } else if (os_strncasecmp(cmd, "UPDATE_STA_PMKID", os_strlen("UPDATE_STA_PMKID")) == 0) {
         struct wpa_driver_pmkid_entry params;
         struct wpa_pmkid_entry* entry = (struct wpa_pmkid_entry*)buf;
@@ -1224,7 +1218,8 @@ int wpa_driver_nl80211_driver_cmd(void* priv, char* cmd_src, char* buf, size_t b
 
         memset(&ifr, 0, sizeof(struct ifreq));
         memset(&priv_cmd, 0, sizeof(priv_cmd));
-        strncpy(ifr.ifr_name, "wlan0", IFNAMSIZ - 1);
+        strncpy(ifr.ifr_name, bss->ifname, IFNAMSIZ - 1);
+        ifr.ifr_name[IFNAMSIZ - 1] = '\0';
 
         memcpy(priv_cmd.buf, driv_cmd, driv_cmd_len + 1);
         priv_cmd.used_len = driv_cmd_len + 1;
